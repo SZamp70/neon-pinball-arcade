@@ -443,7 +443,7 @@
 
         <!-- 5 Balls Rack -->
         <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-xs font-bold tracking-wider uppercase text-slate-300">Palline (<span id="ballsLeftText">5</span>/5)</span>
+          <span class="text-xs font-bold tracking-wider uppercase text-slate-300">Palline (<span id="ballsLeftText">5/5</span>)</span>
           <div id="ballRack" class="flex items-center gap-2">
             <div class="ball-pip active"></div>
             <div class="ball-pip"></div>
@@ -1182,7 +1182,8 @@
         score: 0,
         displayScore: 0,
         totalBalls: 5,
-        ballIndex: 0, // 0..4
+        nextExtraBallAt: 75000,
+        ballIndex: 0, // 0..totalBalls-1
         multiplier: 1,
         bouncesThisBall: 0,
         gatePointsThisBall: 0,
@@ -1497,6 +1498,21 @@
           saveHighScore(highScore);
           ui.highScore.textContent = formatScore(highScore);
         }
+        checkExtraBalls();
+      }
+
+      function checkExtraBalls() {
+        while (state.score >= state.nextExtraBallAt) {
+          state.totalBalls++;
+          const milestone = state.nextExtraBallAt;
+          state.nextExtraBallAt += 75000;
+          updateBallRackUI();
+          sound.playPocketScore(10000);
+          triggerShake(6.5, 0.25);
+          spawnShockwave(256, 420, '#39ff98', 24, 240);
+          spawnPopup(256, 320, '★ EXTRA BALL! +1 PALLINA ★', '#39ff98', 20);
+          setDmdMessage(`⚡ EXTRA BALL (${formatScore(milestone)} PT)! +1 PALLINA! ⚡`, 3.5);
+        }
       }
 
       function updateMultiplier() {
@@ -1526,6 +1542,7 @@
             state.gateFlaps[i].flash = 1.0;
             spawnSparks(gx, GATE_TOP_Y + 26, GATE_COLORS[i], 14, 1.35);
           }
+          checkExtraBalls();
         } else if (mult > state.multiplier) {
           state.multiplier = mult;
           setDmdMessage(`★ MOLTIPLICATORE ${mult}× ATTIVO! ★`, 2.6);
@@ -1537,18 +1554,16 @@
       }
 
       function updateBallRackUI() {
-        const remaining = Math.max(0, state.totalBalls - state.ballIndex - (state.phase === 'gameover' ? 1 : 0));
-        const shownLeft = state.phase === 'gameover' ? 0 : (state.totalBalls - state.ballIndex);
-        ui.ballsLeft.textContent = shownLeft;
-        const pips = ui.ballRack.querySelectorAll('.ball-pip');
-        pips.forEach((pip, idx) => {
-          pip.classList.remove('used', 'active');
-          if (idx < state.ballIndex || state.phase === 'gameover') {
-            pip.classList.add('used');
-          } else if (idx === state.ballIndex) {
-            pip.classList.add('active');
-          }
-        });
+        const shownLeft = state.phase === 'gameover' ? 0 : Math.max(0, state.totalBalls - state.ballIndex);
+        ui.ballsLeft.textContent = `${shownLeft}/${state.totalBalls}`;
+        let html = '';
+        for (let idx = 0; idx < state.totalBalls; idx++) {
+          let cls = 'ball-pip';
+          if (idx < state.ballIndex || state.phase === 'gameover') cls += ' used';
+          else if (idx === state.ballIndex) cls += ' active';
+          html += `<div class="${cls}"></div>`;
+        }
+        ui.ballRack.innerHTML = html;
       }
 
       function renderHistoryUI() {
@@ -1606,6 +1621,8 @@
         sound.init();
         state.score = 0;
         state.displayScore = 0;
+        state.totalBalls = 5;
+        state.nextExtraBallAt = 75000;
         state.ballIndex = 0;
         state.multiplier = 1;
         state.allGatesBonusAwarded = false;
@@ -1693,6 +1710,7 @@
           saveHighScore(highScore);
           ui.highScore.textContent = formatScore(highScore);
         }
+        checkExtraBalls();
 
         const isJackpot = pocketVal >= 10000;
         spawnSparks(pocketCX, BOTTOM_Y - 22, color, isJackpot ? 46 : 24, isJackpot ? 1.5 : 1.0);
@@ -1815,6 +1833,7 @@
             }
           }
           flap.flash = Math.max(0, flap.flash - dt * 2.4);
+          if (flap.cooldown > 0) flap.cooldown = Math.max(0, flap.cooldown - dt);
         });
 
         // Shooter gate visual return
@@ -1951,72 +1970,31 @@
             }
           }
 
-          // 5) Top 7 Scoring Lanes & One-Way Hinged Flaps
+          // 5) Top 7 Open Bidirectional Scoring Gates (no one-way block!)
           for (let k = 1; k < LANE_COUNT; k++) {
             const dx = LEFT_WALL + k * LANE_W;
-            const hit = collideBallWithSegment(ball, dx, GATE_TOP_Y, dx, GATE_BOTTOM_Y, 3.5, 0.58);
+            const hit = collideBallWithSegment(ball, dx, GATE_TOP_Y, dx, GATE_BOTTOM_Y, 3.5, 0.72);
             if (hit.hit && hit.impactSpeed > 85) {
               sound.playWallHit(hit.impactSpeed, false);
             }
           }
 
-          // Check ball crossing downward through one of the 7 top gates
-          if (ball.x > LEFT_WALL && ball.x < PLAYFIELD_RIGHT) {
+          // Trigger gate rollover cleanly from EITHER top OR bottom!
+          if (ball.x > LEFT_WALL && ball.x < PLAYFIELD_RIGHT && ball.y >= GATE_TOP_Y + 6 && ball.y <= GATE_BOTTOM_Y - 4) {
             const laneIdx = Math.max(0, Math.min(LANE_COUNT - 1, Math.floor((ball.x - LEFT_WALL) / LANE_W)));
             const flap = state.gateFlaps[laneIdx];
-
-            if (!ball.inPlayfield) {
-              // Pushing open flap visually as it drops through
-              if (ball.y > GATE_TOP_Y + 20 && ball.y < GATE_BOTTOM_Y + ball.r + 8) {
-                flap.angle = Math.min(flap.angle, -1.15);
-                if (!flap.passedThisBall && ball.y >= GATE_BOTTOM_Y - 10) {
-                  flap.passedThisBall = true;
-                  flap.lit = true;
-                  flap.flash = 1.0;
-                  const gPts = GATE_VALUES[laneIdx];
-                  state.gatePointsThisBall += gPts;
-                  updateMultiplier();
-                  addPoints(gPts, LEFT_WALL + (laneIdx + 0.5) * LANE_W, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], false);
-                  sound.playGatePass(gPts);
-                  spawnSparks(ball.x, GATE_BOTTOM_Y, GATE_COLORS[laneIdx], 16, 0.9);
-                  setDmdMessage(`GATE +${gPts} PT!`, 1.4);
-                }
-              }
-              // Once completely below gate line, gate snaps shut behind ball!
-              if (ball.y > GATE_BOTTOM_Y + ball.r + 4) {
-                ball.inPlayfield = true;
-                sound.playGateSnap(0.7);
-              }
-            } else {
-              // One-way gates are CLOSED from below! Ball bounces back into playfield
-              if (ball.y - ball.r < GATE_BOTTOM_Y + 3 && ball.y > GATE_BOTTOM_Y - 4) {
-                const hit = collideBallWithSegment(
-                  ball,
-                  LEFT_WALL,
-                  GATE_BOTTOM_Y,
-                  PLAYFIELD_RIGHT,
-                  GATE_BOTTOM_Y,
-                  3,
-                  0.92
-                );
-                if (hit.hit) {
-                  flap.flash = 1.0;
-                  flap.angVel = -2.4; // subtle rattle
-                  if (!state.tilted && !flap.lit) {
-                    flap.lit = true;
-                    const gPts = GATE_VALUES[laneIdx];
-                    sound.playGatePass(gPts);
-                    addPoints(gPts, LEFT_WALL + (laneIdx + 0.5) * LANE_W, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], true);
-                    spawnSparks(ball.x, GATE_BOTTOM_Y + 3, GATE_COLORS[laneIdx], 16, 0.95);
-                    updateMultiplier();
-                  } else {
-                    sound.playGateSnap(1.0);
-                    if (!state.tilted && hit.impactSpeed > 65) {
-                      addPoints(50, ball.x, GATE_BOTTOM_Y + 14, GATE_COLORS[laneIdx], true);
-                      spawnSparks(ball.x, GATE_BOTTOM_Y + 3, GATE_COLORS[laneIdx], 10, 0.75);
-                    }
-                  }
-                }
+            if (!flap.cooldown || flap.cooldown <= 0) {
+              flap.cooldown = 0.42;
+              flap.lit = true;
+              flap.flash = 1.0;
+              const gPts = GATE_VALUES[laneIdx];
+              state.gatePointsThisBall += gPts;
+              updateMultiplier();
+              addPoints(gPts, LEFT_WALL + (laneIdx + 0.5) * LANE_W, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], false);
+              sound.playGatePass(gPts);
+              spawnSparks(ball.x, ball.y, GATE_COLORS[laneIdx], 16, 0.95);
+              if (state.gateFlaps.filter(g => g.lit).length < LANE_COUNT) {
+                setDmdMessage(`GATE +${gPts} PT!`, 1.2);
               }
             }
           }
@@ -2437,33 +2415,7 @@
           ctx.shadowColor = color;
           ctx.shadowBlur = flap.lit ? 18 : 2;
           ctx.fillStyle = flap.lit ? '#ffffff' : hexToRgba(color, 0.42);
-          ctx.fillText(String(val), cx, GATE_TOP_Y + 32);
-          ctx.restore();
-
-          // Hinged one-way mechanical neon flap pivoted at right side (x1 - 3, GATE_BOTTOM_Y)
-          const pivotX = x1 - 4;
-          const pivotY = GATE_BOTTOM_Y;
-          const flapLen = LANE_W - 10;
-
-          ctx.save();
-          ctx.translate(pivotX, pivotY);
-          ctx.rotate(flap.angle); // 0 = horizontal closed, negative = swung downward/open
-
-          ctx.strokeStyle = flap.flash > 0.2 ? '#ffffff' : (flap.lit ? color : hexToRgba(color, 0.45));
-          ctx.shadowColor = color;
-          ctx.shadowBlur = flap.lit ? 14 : 4;
-          ctx.lineWidth = flap.lit ? 3.8 : 2.8;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(-flapLen, 0);
-          ctx.stroke();
-
-          // Small glowing hinge pin
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(0, 0, 3.3, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillText(String(val), cx, GATE_TOP_Y + 34);
           ctx.restore();
         }
 
