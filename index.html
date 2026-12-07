@@ -1507,7 +1507,26 @@
         else if (litCount >= 4) mult = 3;
         else if (litCount >= 2) mult = 2;
 
-        if (mult > state.multiplier) {
+        if (litCount === LANE_COUNT && !state.allGatesBonusAwarded) {
+          state.allGatesBonusAwarded = true;
+          state.multiplier = 5;
+          state.score += 50000;
+          if (state.score > highScore) {
+            highScore = state.score;
+            saveHighScore(highScore);
+            ui.highScore.textContent = formatScore(highScore);
+          }
+          sound.playPocketScore(15000);
+          triggerShake(9.0, 0.38);
+          setDmdMessage('🔥 7/7 GATE ACCESI! MEGA BONUS +50.000!! 🔥', 4.0);
+          spawnPopup(256, 250, '★ ALL 7 GATES! +50.000! ★', '#ffe600', 22);
+          spawnShockwave(256, 198, '#ffe600', 24, 290);
+          for (let i = 0; i < LANE_COUNT; i++) {
+            const gx = LEFT_WALL + (i + 0.5) * LANE_W;
+            state.gateFlaps[i].flash = 1.0;
+            spawnSparks(gx, GATE_TOP_Y + 26, GATE_COLORS[i], 14, 1.35);
+          }
+        } else if (mult > state.multiplier) {
           state.multiplier = mult;
           setDmdMessage(`★ MOLTIPLICATORE ${mult}× ATTIVO! ★`, 2.6);
           spawnShockwave(256, 200, '#00f5ff', 25, 180);
@@ -1589,6 +1608,7 @@
         state.displayScore = 0;
         state.ballIndex = 0;
         state.multiplier = 1;
+        state.allGatesBonusAwarded = false;
         state.parkedBalls = [];
         state.particles = [];
         state.shockwaves = [];
@@ -1980,12 +2000,21 @@
                   0.92
                 );
                 if (hit.hit) {
-                  flap.flash = 0.85;
-                  flap.angVel = -2.2; // subtle rattle
-                  sound.playGateSnap(1.0);
-                  if (!state.tilted && hit.impactSpeed > 65) {
-                    addPoints(50, ball.x, GATE_BOTTOM_Y + 14, GATE_COLORS[laneIdx], true);
-                    spawnSparks(ball.x, GATE_BOTTOM_Y + 3, GATE_COLORS[laneIdx], 10, 0.75);
+                  flap.flash = 1.0;
+                  flap.angVel = -2.4; // subtle rattle
+                  if (!state.tilted && !flap.lit) {
+                    flap.lit = true;
+                    const gPts = GATE_VALUES[laneIdx];
+                    sound.playGatePass(gPts);
+                    addPoints(gPts, LEFT_WALL + (laneIdx + 0.5) * LANE_W, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], true);
+                    spawnSparks(ball.x, GATE_BOTTOM_Y + 3, GATE_COLORS[laneIdx], 16, 0.95);
+                    updateMultiplier();
+                  } else {
+                    sound.playGateSnap(1.0);
+                    if (!state.tilted && hit.impactSpeed > 65) {
+                      addPoints(50, ball.x, GATE_BOTTOM_Y + 14, GATE_COLORS[laneIdx], true);
+                      spawnSparks(ball.x, GATE_BOTTOM_Y + 3, GATE_COLORS[laneIdx], 10, 0.75);
+                    }
                   }
                 }
               }
@@ -2353,25 +2382,62 @@
           const color = GATE_COLORS[i];
           const flap = state.gateFlaps[i];
 
-          // Lane ambient glow when lit or flashing
+          // Lane background & glowing frame: unmistakable contrast between LIT vs UNLIT
           if (flap.lit || flap.flash > 0) {
+            const pulse = flap.lit ? (0.06 * Math.sin(state.time * 6 + i)) : 0;
             const g = ctx.createLinearGradient(0, GATE_TOP_Y, 0, GATE_BOTTOM_Y);
-            const a = (flap.lit ? 0.22 : 0) + flap.flash * 0.45;
-            g.addColorStop(0, hexToRgba(color, a));
-            g.addColorStop(1, hexToRgba(color, a * 0.25));
+            const aTop = (flap.lit ? 0.44 + pulse : 0) + flap.flash * 0.45;
+            const aBot = (flap.lit ? 0.22 + pulse : 0) + flap.flash * 0.25;
+            g.addColorStop(0, hexToRgba(color, Math.min(0.95, aTop)));
+            g.addColorStop(1, hexToRgba(color, Math.min(0.8, aBot)));
             ctx.fillStyle = g;
-            ctx.fillRect(x0 + 3, GATE_TOP_Y, LANE_W - 6, GATE_BOTTOM_Y - GATE_TOP_Y);
+            ctx.fillRect(x0 + 3, GATE_TOP_Y + 1, LANE_W - 6, GATE_BOTTOM_Y - GATE_TOP_Y - 2);
+
+            // Crisp neon inner border for lit gate
+            ctx.save();
+            ctx.strokeStyle = flap.flash > 0.2 ? '#ffffff' : color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x0 + 4.5, GATE_TOP_Y + 2, LANE_W - 9, GATE_BOTTOM_Y - GATE_TOP_Y - 4);
+            ctx.restore();
+          } else {
+            // Dim dark slot when unlit
+            ctx.fillStyle = 'rgba(8, 6, 22, 0.45)';
+            ctx.fillRect(x0 + 3, GATE_TOP_Y + 1, LANE_W - 6, GATE_BOTTOM_Y - GATE_TOP_Y - 2);
           }
 
-          // Neon lane number
+          // Top LED indicator (bright glowing star/dot when lit, dark dim dot when unlit)
+          ctx.save();
+          if (flap.lit) {
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(cx, GATE_TOP_Y + 10, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.beginPath();
+            ctx.arc(cx, GATE_TOP_Y + 10, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Neon lane number (vivid white-hot glow when lit, muted when unlit)
           ctx.save();
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.font = '900 16px "Segoe UI", system-ui, sans-serif';
+          ctx.font = flap.lit
+            ? '900 17px "Segoe UI", system-ui, sans-serif'
+            : '800 15px "Segoe UI", system-ui, sans-serif';
           ctx.shadowColor = color;
-          ctx.shadowBlur = flap.lit ? 14 : 6;
-          ctx.fillStyle = flap.flash > 0.2 ? '#ffffff' : (flap.lit ? color : hexToRgba(color, 0.72));
-          ctx.fillText(String(val), cx, GATE_TOP_Y + 26);
+          ctx.shadowBlur = flap.lit ? 18 : 2;
+          ctx.fillStyle = flap.lit ? '#ffffff' : hexToRgba(color, 0.42);
+          ctx.fillText(String(val), cx, GATE_TOP_Y + 32);
           ctx.restore();
 
           // Hinged one-way mechanical neon flap pivoted at right side (x1 - 3, GATE_BOTTOM_Y)
@@ -2383,10 +2449,10 @@
           ctx.translate(pivotX, pivotY);
           ctx.rotate(flap.angle); // 0 = horizontal closed, negative = swung downward/open
 
-          ctx.strokeStyle = flap.flash > 0.2 ? '#ffffff' : color;
+          ctx.strokeStyle = flap.flash > 0.2 ? '#ffffff' : (flap.lit ? color : hexToRgba(color, 0.45));
           ctx.shadowColor = color;
-          ctx.shadowBlur = 10;
-          ctx.lineWidth = 3.2;
+          ctx.shadowBlur = flap.lit ? 14 : 4;
+          ctx.lineWidth = flap.lit ? 3.8 : 2.8;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(0, 0);
