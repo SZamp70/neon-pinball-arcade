@@ -370,6 +370,69 @@
       border: 1px solid rgba(255, 255, 255, 0.06);
     }
 
+    .lb-row {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .lb-row.lb-top {
+      background: rgba(255, 215, 0, 0.09);
+      border-color: rgba(255, 215, 0, 0.3);
+    }
+
+    .flex-wrap { flex-wrap: wrap; }
+    .justify-end { justify-content: flex-end; }
+    .gap-1\.5 { gap: 6px; }
+    .mt-2 { margin-top: 8px; }
+
+    .power-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .power-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+
+    .power-tick.sweet {
+      width: 3px;
+      background: rgba(255, 230, 0, 0.85);
+      box-shadow: 0 0 6px #ffe600;
+    }
+
+    .extra-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      border: 1px solid rgba(57, 255, 152, 0.2);
+    }
+
+    .extra-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00f5ff 0%, #39ff98 100%);
+      box-shadow: 0 0 10px rgba(57, 255, 152, 0.7);
+      transition: width 0.2s ease-out;
+    }
+
     @media (max-width: 880px) {
       .arcade-shell {
         flex-direction: column;
@@ -409,7 +472,7 @@
           <div id="finalScoreText" class="dmd-score text-3xl">0</div>
         </div>
 
-        <div id="finalSummaryList" class="w-full max-w-xs space-y-1.5 mb-4 text-left"></div>
+        <div id="finalSummaryList" class="w-full max-w-xs space-y-1.5 mb-4 text-left" style="max-height:190px;overflow-y:auto;"></div>
 
         <button id="playAgainBtn" class="btn-launch max-w-xs">
           ⚡ GIOCA ANCORA (5 PALLINE)
@@ -441,15 +504,26 @@
           <div id="dmdMessage" class="dmd-msg text-xs truncate">TIRA LA MOLLA A DESTRA!</div>
         </div>
 
-        <!-- 5 Balls Rack -->
+        <!-- Balls Rack (wraps gracefully with Extra Balls) -->
         <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-xs font-bold tracking-wider uppercase text-slate-300">Palline (<span id="ballsLeftText">5/5</span>)</span>
-          <div id="ballRack" class="flex items-center gap-2">
+          <span class="text-xs font-bold tracking-wider uppercase text-slate-300" style="white-space:nowrap;">Palline (<span id="ballsLeftText">5/5</span>)</span>
+          <div id="ballRack" class="flex flex-wrap items-center justify-end gap-1.5">
             <div class="ball-pip active"></div>
             <div class="ball-pip"></div>
             <div class="ball-pip"></div>
             <div class="ball-pip"></div>
             <div class="ball-pip"></div>
+          </div>
+        </div>
+
+        <!-- Next Extra Ball Progress Bar (every 75K) -->
+        <div class="mt-2 pt-1">
+          <div class="flex items-center justify-between text-[10px] uppercase tracking-wider mb-1">
+            <span class="text-emerald-300 font-bold">⚡ Prossima Extra Ball</span>
+            <span id="extraBallText" class="font-mono text-slate-300">0 / 75.000</span>
+          </div>
+          <div class="extra-track">
+            <div id="extraBallFill" class="extra-fill"></div>
           </div>
         </div>
       </div>
@@ -460,8 +534,18 @@
           <span class="font-bold uppercase tracking-wider text-cyan-300">Potenza Molla</span>
           <span id="powerPct" class="font-mono font-bold text-amber-300">0%</span>
         </div>
-        <div class="power-track">
-          <div id="powerFill" class="power-fill"></div>
+        <div>
+          <div class="power-track">
+            <div id="powerFill" class="power-fill"></div>
+            <div class="power-tick" style="left: 22%;" title="Gate DX"></div>
+            <div class="power-tick sweet" style="left: 46%;" title="Sweet Spot 300"></div>
+            <div class="power-tick" style="left: 74%;" title="Gate SX"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono text-slate-400" style="margin-top:3px;">
+            <span>DX</span>
+            <span class="text-amber-300 font-bold">★ 300</span>
+            <span>SX</span>
+          </div>
         </div>
 
         <button id="launchHoldBtn" class="btn-launch">
@@ -487,7 +571,7 @@
         </div>
       </div>
 
-      <!-- Live Ball Stats & History -->
+      <!-- Live Ball Stats, History & Top 5 Leaderboard -->
       <div class="neon-card space-y-2.5">
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
@@ -495,7 +579,7 @@
             <div id="bounceCountDisplay" class="font-mono font-extrabold text-base text-cyan-300">0</div>
           </div>
           <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400">Gate Aperti</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Gate Accesi</div>
             <div id="gatesLitDisplay" class="font-mono font-extrabold text-base text-fuchsia-300">0/7</div>
           </div>
           <div class="rounded-lg bg-white/5 border border-white/10 py-1.5 px-1">
@@ -506,18 +590,25 @@
 
         <div>
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Storico Palline</div>
-          <div id="ballHistory" class="space-y-1 text-slate-300">
+          <div id="ballHistory" class="space-y-1 text-slate-300" style="max-height:148px;overflow-y:auto;">
             <div class="text-xs text-slate-500 italic py-1">Lancia la prima pallina per iniziare…</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">🏆 Top 5 Record Browser</div>
+          <div id="topScoresList" class="space-y-1 text-slate-300">
+            <div class="text-xs text-slate-500 italic py-1">Nessuna partita salvata ancora…</div>
           </div>
         </div>
       </div>
 
       <!-- Compact Controls Guide -->
       <div class="neon-card text-xs text-slate-300/90 space-y-1">
-        <div class="font-bold text-cyan-300 uppercase tracking-wider text-[11px] mb-1">Comandi Rapidi</div>
-        <div>• <strong class="text-white">Trascina la molla</strong> direttamente sul tavolo oppure tieni premuto <strong class="text-white">SPAZIO / ↓</strong> e rilascia.</div>
-        <div>• I <strong class="text-fuchsia-300">7 Gate in alto</strong> si aprono al passaggio e si richiudono subito per intrappolare la pallina sui bumper.</div>
-        <div>• <strong class="text-amber-300">← / →</strong> o <strong class="text-amber-300">A / D</strong>: leggero scossone al tavolo (attento al <span class="text-rose-400 font-bold">TILT</span>!).</div>
+        <div class="font-bold text-cyan-300 uppercase tracking-wider text-[11px] mb-1">Regole & Comandi</div>
+        <div>• <strong class="text-white">Trascina la molla</strong> o tieni premuto <strong class="text-white">SPAZIO / ↓</strong> (tacca gialla = <strong class="text-amber-300">300</strong>).</div>
+        <div>• I <strong class="text-fuchsia-300">7 Gate in alto</strong> sono aperti in entrambi i sensi: accendili tutti e 7 per <strong class="text-amber-300">+50.000</strong> (ripetibile a cicli!).</div>
+        <div>• Ogni <strong class="text-emerald-300">75.000 punti</strong> vinci <strong class="text-emerald-300">+1 Extra Ball</strong>. Usa <strong class="text-amber-300">← / →</strong> per lo scossone (<span class="text-rose-400 font-bold">TILT</span>).</div>
       </div>
     </div>
   </div>
@@ -534,10 +625,12 @@
           this.ctx = null;
           this.enabled = true;
           this.masterGain = null;
+          this.reverbSend = null;
           this.noiseBuffer = null;
           this.rollNode = null;
           this.rollGain = null;
           this.rollFilter = null;
+          this.rollPanner = null;
           this.lastTickStep = -1;
         }
 
@@ -548,7 +641,7 @@
             if (!AudioCtx) return;
             this.ctx = new AudioCtx();
             this.masterGain = this.ctx.createGain();
-            this.masterGain.gain.value = 0.72;
+            this.masterGain.gain.value = 0.74;
 
             // Subtle compressor to keep big jackpot moments punchy and clean
             const comp = this.ctx.createDynamicsCompressor();
@@ -562,6 +655,7 @@
             comp.connect(this.ctx.destination);
 
             this._buildNoiseBuffer();
+            this._buildCabinetReverb();
             this._setupRollingSound();
           }
           if (this.ctx && this.ctx.state === 'suspended') {
@@ -578,6 +672,52 @@
             data[i] = Math.random() * 2 - 1;
           }
           this.noiseBuffer = buffer;
+        }
+
+        // Short stereo cabinet impulse response for realistic pinball wood/glass ambience
+        _buildCabinetReverb() {
+          try {
+            const sr = this.ctx.sampleRate;
+            const len = Math.floor(sr * 0.24);
+            const ir = this.ctx.createBuffer(2, len, sr);
+            for (let ch = 0; ch < 2; ch++) {
+              const d = ir.getChannelData(ch);
+              for (let i = 0; i < len; i++) {
+                const decay = Math.pow(1 - i / len, 3.2);
+                d[i] = (Math.random() * 2 - 1) * decay;
+              }
+            }
+            const conv = this.ctx.createConvolver();
+            conv.buffer = ir;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 2600;
+            const wet = this.ctx.createGain();
+            wet.gain.value = 0.18;
+            conv.connect(lp);
+            lp.connect(wet);
+            wet.connect(this.masterGain);
+            this.reverbSend = conv;
+          } catch {
+            this.reverbSend = null;
+          }
+        }
+
+        // Convert canvas X coordinate (28..532) into stereo pan (-0.75..+0.75)
+        _panFromX(x) {
+          if (typeof x !== 'number' || Number.isNaN(x)) return 0;
+          return Math.max(-0.75, Math.min(0.75, ((x - 280) / 252) * 0.75));
+        }
+
+        _createOutput(x = 280, useReverb = true) {
+          if (this.ctx && typeof this.ctx.createStereoPanner === 'function') {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = this._panFromX(x);
+            panner.connect(this.masterGain);
+            if (useReverb && this.reverbSend) panner.connect(this.reverbSend);
+            return panner;
+          }
+          return this.masterGain;
         }
 
         _setupRollingSound() {
@@ -601,7 +741,16 @@
           src.connect(bp);
           bp.connect(lp);
           lp.connect(gain);
-          gain.connect(this.masterGain);
+
+          if (typeof this.ctx.createStereoPanner === 'function') {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = 0;
+            gain.connect(panner);
+            panner.connect(this.masterGain);
+            this.rollPanner = panner;
+          } else {
+            gain.connect(this.masterGain);
+          }
           src.start();
 
           this.rollNode = src;
@@ -609,7 +758,7 @@
           this.rollGain = gain;
         }
 
-        updateRolling(speed, active) {
+        updateRolling(speed, active, x = 280) {
           if (!this.ctx || !this.rollGain || !this.enabled) {
             if (this.rollGain && this.ctx) {
               this.rollGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
@@ -626,12 +775,15 @@
           const targetFreq = 160 + norm * 380;
           this.rollGain.gain.setTargetAtTime(targetVol, now, 0.04);
           this.rollFilter.frequency.setTargetAtTime(targetFreq, now, 0.05);
+          if (this.rollPanner) {
+            this.rollPanner.pan.setTargetAtTime(this._panFromX(x), now, 0.04);
+          }
         }
 
         setEnabled(val) {
           this.enabled = val;
           if (this.masterGain && this.ctx) {
-            this.masterGain.gain.setTargetAtTime(val ? 0.72 : 0.0001, this.ctx.currentTime, 0.03);
+            this.masterGain.gain.setTargetAtTime(val ? 0.74 : 0.0001, this.ctx.currentTime, 0.03);
           }
         }
 
@@ -645,6 +797,7 @@
           this.lastTickStep = step;
 
           const now = this.ctx.currentTime;
+          const out = this._createOutput(512, false);
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'triangle';
@@ -654,7 +807,7 @@
           gain.gain.setValueAtTime(0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
           osc.connect(gain);
-          gain.connect(this.masterGain);
+          gain.connect(out);
           osc.start(now);
           osc.stop(now + 0.032);
         }
@@ -667,7 +820,7 @@
           this.lastTickStep = -1;
 
           const now = this.ctx.currentTime;
-          // 1) Impact thwack (rubber plunger tip striking steel ball)
+          const out = this._createOutput(512, true);
           const thump = this.ctx.createOscillator();
           const thumpGain = this.ctx.createGain();
           thump.type = 'sine';
@@ -676,11 +829,10 @@
           thumpGain.gain.setValueAtTime(0.32 + power * 0.25, now);
           thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
           thump.connect(thumpGain);
-          thumpGain.connect(this.masterGain);
+          thumpGain.connect(out);
           thump.start(now);
           thump.stop(now + 0.12);
 
-          // 2) Metallic spring twang resonance
           const spring = this.ctx.createOscillator();
           const mod = this.ctx.createOscillator();
           const modGain = this.ctx.createGain();
@@ -704,24 +856,23 @@
 
           spring.connect(bp);
           bp.connect(springGain);
-          springGain.connect(this.masterGain);
+          springGain.connect(out);
           spring.start(now);
           mod.start(now);
           spring.stop(now + 0.26);
           mod.stop(now + 0.26);
 
-          // 3) Steel click transient
-          this._playMetalTransient(0.18 + power * 0.18, 2200 + power * 900);
+          this._playMetalTransient(0.18 + power * 0.18, 2200 + power * 900, 512);
         }
 
-        // Authentic Pop Bumper: Electromagnetic solenoid kick + neon FM chime
-        playPopBumper(combo = 1, isMega = false) {
+        // Authentic Pop Bumper: Electromagnetic solenoid kick + neon FM chime (stereo panned)
+        playPopBumper(combo = 1, isMega = false, x = 256) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
 
-          // Layer 1: Punchy solenoid coil thump
           const sol = this.ctx.createOscillator();
           const solGain = this.ctx.createGain();
           sol.type = 'triangle';
@@ -730,14 +881,12 @@
           solGain.gain.setValueAtTime(isMega ? 0.5 : 0.38, now);
           solGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
           sol.connect(solGain);
-          solGain.connect(this.masterGain);
+          solGain.connect(out);
           sol.start(now);
           sol.stop(now + 0.1);
 
-          // Layer 2: Crisp physical strike transient
-          this._playMetalTransient(0.24, isMega ? 1750 : 2400);
+          this._playMetalTransient(0.24, isMega ? 1750 : 2400, x);
 
-          // Layer 3: Musical neon arcade bell rising with combo
           const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
           const baseFreq = pentatonic[Math.min(pentatonic.length - 1, (combo - 1) % pentatonic.length)] * (isMega ? 0.75 : 1.0);
 
@@ -760,7 +909,7 @@
           carrier.connect(env);
           harmonic.connect(hGain);
           hGain.connect(env);
-          env.connect(this.masterGain);
+          env.connect(out);
 
           carrier.start(now);
           harmonic.start(now);
@@ -768,14 +917,14 @@
           harmonic.stop(now + 0.36);
         }
 
-        // Side Slingshot ("BUMP!") high-energy rubber kick + neon zap
-        playSlingshot(combo = 1) {
+        // Side Slingshot ("BUMP!") high-energy rubber kick + neon zap (stereo panned)
+        playSlingshot(combo = 1, x = 256) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
 
-          // Solenoid kick
           const kick = this.ctx.createOscillator();
           const kGain = this.ctx.createGain();
           kick.type = 'sine';
@@ -784,11 +933,10 @@
           kGain.gain.setValueAtTime(0.42, now);
           kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
           kick.connect(kGain);
-          kGain.connect(this.masterGain);
+          kGain.connect(out);
           kick.start(now);
           kick.stop(now + 0.09);
 
-          // Energetic synth whip
           const zap = this.ctx.createOscillator();
           const zFilter = this.ctx.createBiquadFilter();
           const zGain = this.ctx.createGain();
@@ -802,24 +950,23 @@
           zGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           zap.connect(zFilter);
           zFilter.connect(zGain);
-          zGain.connect(this.masterGain);
+          zGain.connect(out);
           zap.start(now);
           zap.stop(now + 0.15);
 
-          this._playMetalTransient(0.2, 1900);
+          this._playMetalTransient(0.2, 1900, x);
         }
 
-        // One-way Gate Entry chime + mechanical wire-flap snap
-        playGatePass(points) {
+        // Top Gate rollover chime (stereo panned)
+        playGatePass(points, x = 256) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
 
-          // Mechanical wire-gate click
-          this._playMetalTransient(0.18, 3400);
+          this._playMetalTransient(0.16, 3400, x);
 
-          // Musical dual-tone arcade ping scaled to gate value
           const freqMap = { 50: 523.25, 150: 659.25, 200: 783.99, 300: 1046.5 };
           const f = freqMap[points] || 659.25;
           [1, 1.5].forEach((mult, idx) => {
@@ -831,27 +978,28 @@
             g.gain.setValueAtTime(0.22, t);
             g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
             osc.connect(g);
-            g.connect(this.masterGain);
+            g.connect(out);
             osc.start(t);
             osc.stop(t + 0.26);
           });
         }
 
-        // Metallic flap closing click or upward bounce against closed gate
-        playGateSnap(intensity = 0.6) {
+        // Shooter gate snap
+        playGateSnap(intensity = 0.6, x = 488) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
-          this._playMetalTransient(0.11 * intensity, 2900);
+          this._playMetalTransient(0.11 * intensity, 2900, x);
         }
 
-        // Velocity-sensitive steel-on-rail / rubber-post impact
-        playWallHit(speed, isRubber = false) {
+        // Velocity-sensitive steel-on-rail / rubber-post impact (stereo panned)
+        playWallHit(speed, isRubber = false, x = 256) {
           if (!this.enabled || speed < 45) return;
           this.init();
           if (!this.ctx) return;
           const intensity = Math.min(1, (speed - 40) / 720);
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
 
           if (isRubber) {
             const osc = this.ctx.createOscillator();
@@ -862,22 +1010,22 @@
             g.gain.setValueAtTime(0.16 * intensity, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
             osc.connect(g);
-            g.connect(this.masterGain);
+            g.connect(out);
             osc.start(now);
             osc.stop(now + 0.07);
           } else {
-            this._playMetalTransient(0.14 * intensity, 1600 + intensity * 1800);
+            this._playMetalTransient(0.14 * intensity, 1600 + intensity * 1800, x);
           }
         }
 
-        // Bottom Pocket Landing + Tiered Jackpot Fanfare
-        playPocketScore(value) {
+        // Bottom Pocket Landing + Tiered Jackpot Fanfare (stereo panned)
+        playPocketScore(value, x = 256) {
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
 
-          // Mechanical pocket clunk
           const clunk = this.ctx.createOscillator();
           const cGain = this.ctx.createGain();
           clunk.type = 'sine';
@@ -886,11 +1034,10 @@
           cGain.gain.setValueAtTime(0.32, now);
           cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
           clunk.connect(cGain);
-          cGain.connect(this.masterGain);
+          cGain.connect(out);
           clunk.start(now);
           clunk.stop(now + 0.12);
 
-          // Musical fanfare by tier
           let notes;
           let step = 0.07;
           if (value >= 15000) {
@@ -928,7 +1075,7 @@
             osc.connect(lp);
             osc2.connect(lp);
             lp.connect(g);
-            g.connect(this.masterGain);
+            g.connect(out);
 
             osc.start(t);
             osc2.start(t);
@@ -942,10 +1089,9 @@
           if (!this.enabled) return;
           this.init();
           if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          this._playMetalTransient(0.16, 1400);
+          this._playMetalTransient(0.16, 1400, 512);
           setTimeout(() => {
-            if (this.ctx && this.enabled) this._playMetalTransient(0.2, 2100);
+            if (this.ctx && this.enabled) this._playMetalTransient(0.2, 2100, 512);
           }, 95);
         }
 
@@ -973,6 +1119,7 @@
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(280, true);
           const seq = [523.25, 659.25, 783.99, 659.25, 1046.5];
           seq.forEach((f, i) => {
             const t = now + i * 0.11;
@@ -983,15 +1130,16 @@
             g.gain.setValueAtTime(0.22, t);
             g.gain.exponentialRampToValueAtTime(0.001, t + (i === seq.length - 1 ? 0.65 : 0.22));
             osc.connect(g);
-            g.connect(this.masterGain);
+            g.connect(out);
             osc.start(t);
             osc.stop(t + 0.7);
           });
         }
 
-        _playMetalTransient(vol, freq) {
+        _playMetalTransient(vol, freq, x = 280) {
           if (!this.ctx || !this.noiseBuffer) return;
           const now = this.ctx.currentTime;
+          const out = this._createOutput(x, true);
           const src = this.ctx.createBufferSource();
           src.buffer = this.noiseBuffer;
 
@@ -1006,7 +1154,7 @@
 
           src.connect(bp);
           bp.connect(g);
-          g.connect(this.masterGain);
+          g.connect(out);
           src.start(now);
           src.stop(now + 0.048);
         }
@@ -1064,14 +1212,30 @@
       // Compute arch Y right above shooter divider for the one-way shooter gate
       const SHOOTER_GATE_TOP_Y = ARCH_BASE_Y - ARCH_RY * Math.sqrt(1 - Math.pow((SHOOTER_DIVIDER_X - ARCH_CX) / ARCH_RX, 2));
 
+      // Precomputed animated perimeter LED bulbs around outer cabinet arch & side rails
+      const PERIMETER_LEDS = [];
+      for (let y = BOTTOM_Y - 18; y >= ARCH_BASE_Y + 24; y -= 44) {
+        PERIMETER_LEDS.push({ x: LEFT_WALL - 12, y });
+      }
+      for (let i = ARCH_SEGMENTS; i >= 0; i -= 6) {
+        const pt = ARCH_POINTS[i];
+        const dx = pt.x - ARCH_CX;
+        const dy = pt.y - ARCH_BASE_Y;
+        const len = Math.hypot(dx, dy) || 1;
+        PERIMETER_LEDS.push({ x: pt.x + (dx / len) * 12, y: pt.y + (dy / len) * 12 });
+      }
+      for (let y = ARCH_BASE_Y + 24; y <= BOTTOM_Y - 18; y += 44) {
+        PERIMETER_LEDS.push({ x: RIGHT_OUTER + 12, y });
+      }
+
       // Pop Bumpers (3 upper + 2 middle + 1 lower-center, matching sketch)
       const BUMPERS = [
-        { x: 142, y: 304, r: 27, pts: 150, kick: 550, color: '#00f5ff', glow: '#00f5ff', mega: false, flash: 0, scale: 1 },
-        { x: 370, y: 304, r: 27, pts: 150, kick: 550, color: '#00f5ff', glow: '#00f5ff', mega: false, flash: 0, scale: 1 },
-        { x: 256, y: 368, r: 33, pts: 250, kick: 630, color: '#ff2bd6', glow: '#ff2bd6', mega: true,  flash: 0, scale: 1 },
-        { x: 174, y: 508, r: 25, pts: 150, kick: 545, color: '#ffe600', glow: '#ffae00', mega: false, flash: 0, scale: 1 },
-        { x: 338, y: 508, r: 25, pts: 150, kick: 545, color: '#ffe600', glow: '#ffae00', mega: false, flash: 0, scale: 1 },
-        { x: 256, y: 608, r: 24, pts: 200, kick: 580, color: '#39ff98', glow: '#39ff98', mega: false, flash: 0, scale: 1 }
+        { x: 142, y: 304, r: 27, pts: 150, kick: 550, color: '#00f5ff', glow: '#00f5ff', mega: false, flash: 0, scale: 1, hitCd: 0 },
+        { x: 370, y: 304, r: 27, pts: 150, kick: 550, color: '#00f5ff', glow: '#00f5ff', mega: false, flash: 0, scale: 1, hitCd: 0 },
+        { x: 256, y: 368, r: 33, pts: 250, kick: 630, color: '#ff2bd6', glow: '#ff2bd6', mega: true,  flash: 0, scale: 1, hitCd: 0 },
+        { x: 174, y: 508, r: 25, pts: 150, kick: 545, color: '#ffe600', glow: '#ffae00', mega: false, flash: 0, scale: 1, hitCd: 0 },
+        { x: 338, y: 508, r: 25, pts: 150, kick: 545, color: '#ffe600', glow: '#ffae00', mega: false, flash: 0, scale: 1, hitCd: 0 },
+        { x: 256, y: 608, r: 24, pts: 200, kick: 580, color: '#39ff98', glow: '#39ff98', mega: false, flash: 0, scale: 1, hitCd: 0 }
       ];
 
       // Side Slingshot Kicker Walls ("BUMP!" left & right, solid triangles flush with walls)
@@ -1086,7 +1250,8 @@
           pts: 200,
           color: '#00f5ff',
           label: 'BUMP!',
-          flash: 0
+          flash: 0,
+          hitCd: 0
         },
         {
           id: 'right',
@@ -1098,14 +1263,15 @@
           pts: 200,
           color: '#ff2bd6',
           label: 'BUMP!',
-          flash: 0
+          flash: 0,
+          hitCd: 0
         }
       ];
 
       // Lower Rebound Rails (slightly angled so ball never sits flat, high-energy planar bounce)
       const REBOUND_RAILS = [
-        { x1: 76,  y1: 594, x2: 152, y2: 607, r: 6, kick: 585, pts: 100, color: '#00f5ff', flash: 0 },
-        { x1: 360, y1: 607, x2: 436, y2: 594, r: 6, kick: 585, pts: 100, color: '#ff2bd6', flash: 0 }
+        { x1: 76,  y1: 594, x2: 152, y2: 607, r: 6, kick: 585, pts: 100, color: '#00f5ff', flash: 0, hitCd: 0 },
+        { x1: 360, y1: 607, x2: 436, y2: 594, r: 6, kick: 585, pts: 100, color: '#ff2bd6', flash: 0, hitCd: 0 }
       ];
 
       // Triangular Slingshot Deflectors (Δ) flanking lower center
@@ -1115,6 +1281,7 @@
           kick: 590,
           color: '#a855f7',
           flash: 0,
+          hitCd: 0,
           verts: [{ x: 170, y: 654 }, { x: 192, y: 694 }, { x: 148, y: 694 }]
         },
         {
@@ -1122,6 +1289,7 @@
           kick: 590,
           color: '#a855f7',
           flash: 0,
+          hitCd: 0,
           verts: [{ x: 342, y: 654 }, { x: 364, y: 694 }, { x: 320, y: 694 }]
         }
       ];
@@ -1152,12 +1320,15 @@
         multiplier: document.getElementById('multiplierBadge'),
         ballsLeft: document.getElementById('ballsLeftText'),
         ballRack: document.getElementById('ballRack'),
+        extraBallText: document.getElementById('extraBallText'),
+        extraBallFill: document.getElementById('extraBallFill'),
         powerPct: document.getElementById('powerPct'),
         powerFill: document.getElementById('powerFill'),
         bounces: document.getElementById('bounceCountDisplay'),
         gatesLit: document.getElementById('gatesLitDisplay'),
         tilt: document.getElementById('tiltDisplay'),
         history: document.getElementById('ballHistory'),
+        topScores: document.getElementById('topScoresList'),
         launchBtn: document.getElementById('launchHoldBtn'),
         nudgeLeft: document.getElementById('nudgeLeftBtn'),
         nudgeRight: document.getElementById('nudgeRightBtn'),
@@ -1176,7 +1347,21 @@
       function saveHighScore(val) {
         try { localStorage.setItem('neon_pinball_highscore_v1', String(val)); } catch {}
       }
-      let highScore = loadHighScore();
+      function loadTopScores() {
+        try {
+          const raw = localStorage.getItem('neon_pinball_top5_v1');
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed) && parsed.length) return parsed.slice(0, 5);
+        } catch {}
+        const legacy = loadHighScore();
+        return legacy > 0 ? [{ score: legacy, balls: 5, date: 'Record' }] : [];
+      }
+      function saveTopScores(list) {
+        try { localStorage.setItem('neon_pinball_top5_v1', JSON.stringify(list.slice(0, 5))); } catch {}
+      }
+
+      let topScores = loadTopScores();
+      let highScore = Math.max(loadHighScore(), topScores.length ? topScores[0].score : 0);
 
       const state = {
         score: 0,
@@ -1185,6 +1370,8 @@
         nextExtraBallAt: 75000,
         ballIndex: 0, // 0..totalBalls-1
         multiplier: 1,
+        gateCycles: 0,
+        gateResetTimer: 0,
         bouncesThisBall: 0,
         gatePointsThisBall: 0,
         ballScoreStart: 0,
@@ -1208,15 +1395,13 @@
         isDraggingPlunger: false,
         dragStartY: 0,
 
-        // One-way gates
+        // Gates
         shooterGateClosed: false,
         shooterGateAngle: 0,   // visual swing angle
         gateFlaps: Array.from({ length: LANE_COUNT }, () => ({
-          angle: 0,
-          angVel: 0,
           lit: false,
           flash: 0,
-          passedThisBall: false
+          cooldown: 0
         })),
         pocketFlash: Array(LANE_COUNT).fill(0),
 
@@ -1227,6 +1412,8 @@
         // Visual FX
         shakeTime: 0,
         shakeAmp: 0,
+        hitStop: 0,
+        rainbowTimer: 0,
         particles: [],
         shockwaves: [],
         popups: [],
@@ -1342,11 +1529,11 @@
         g.save();
         g.font = '900 13px "Segoe UI", system-ui, sans-serif';
         g.textAlign = 'center';
-        g.fillStyle = 'rgba(0, 245, 255, 0.22)';
+        g.fillStyle = 'rgba(0, 245, 255, 0.24)';
         g.fillText('★ NEON PINBALL ARCADE ★', 256, 78);
-        g.font = '700 10px "Segoe UI", system-ui, sans-serif';
-        g.fillStyle = 'rgba(255, 43, 214, 0.28)';
-        g.fillText('ONE-WAY SCORING GATES', 256, 152);
+        g.font = '800 10px "Segoe UI", system-ui, sans-serif';
+        g.fillStyle = 'rgba(255, 230, 0, 0.36)';
+        g.fillText('★ 7 GATES BONUS +50.000 ★', 256, 152);
         g.restore();
 
         g.restore();
@@ -1501,30 +1688,74 @@
         checkExtraBalls();
       }
 
+      function updateExtraBallUI() {
+        const prevMilestone = state.nextExtraBallAt - 75000;
+        const progress = Math.max(0, Math.min(1, (state.score - prevMilestone) / 75000));
+        ui.extraBallText.textContent = `${formatScore(state.score)} / ${formatScore(state.nextExtraBallAt)}`;
+        ui.extraBallFill.style.width = `${Math.round(progress * 100)}%`;
+      }
+
+      function renderTopScoresUI() {
+        if (!topScores.length) {
+          ui.topScores.innerHTML = '<div class="text-xs text-slate-500 italic py-1">Nessuna partita salvata ancora…</div>';
+          return;
+        }
+        const medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+        ui.topScores.innerHTML = topScores.map((entry, idx) => `
+          <div class="lb-row ${idx === 0 ? 'lb-top' : ''}">
+            <span class="font-bold text-center">${medals[idx] || '#' + (idx + 1)}</span>
+            <span class="font-mono font-bold ${idx === 0 ? 'text-amber-300' : 'text-white'}">${formatScore(entry.score)}</span>
+            <span class="text-[10px] text-slate-400 font-mono">${entry.balls || 5}p · ${entry.date || ''}</span>
+          </div>
+        `).join('');
+      }
+
+      function recordTopScore(finalScore, ballsPlayed) {
+        if (finalScore <= 0) return;
+        const now = new Date();
+        const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+        topScores.push({ score: finalScore, balls: ballsPlayed, date: dateStr });
+        topScores.sort((a, b) => b.score - a.score);
+        topScores = topScores.slice(0, 5);
+        saveTopScores(topScores);
+        if (topScores[0] && topScores[0].score > highScore) {
+          highScore = topScores[0].score;
+          saveHighScore(highScore);
+          ui.highScore.textContent = formatScore(highScore);
+        }
+        renderTopScoresUI();
+      }
+
       function checkExtraBalls() {
         while (state.score >= state.nextExtraBallAt) {
           state.totalBalls++;
           const milestone = state.nextExtraBallAt;
           state.nextExtraBallAt += 75000;
           updateBallRackUI();
-          sound.playPocketScore(10000);
+          sound.playPocketScore(10000, 256);
           triggerShake(6.5, 0.25);
+          state.rainbowTimer = Math.max(state.rainbowTimer, 2.2);
           spawnShockwave(256, 420, '#39ff98', 24, 240);
           spawnPopup(256, 320, '★ EXTRA BALL! +1 PALLINA ★', '#39ff98', 20);
           setDmdMessage(`⚡ EXTRA BALL (${formatScore(milestone)} PT)! +1 PALLINA! ⚡`, 3.5);
         }
+        updateExtraBallUI();
       }
 
       function updateMultiplier() {
         const litCount = state.gateFlaps.filter(g => g.lit).length;
-        ui.gatesLit.textContent = `${litCount}/7`;
-        let mult = 1;
-        if (litCount >= 6) mult = 5;
-        else if (litCount >= 4) mult = 3;
-        else if (litCount >= 2) mult = 2;
+        ui.gatesLit.textContent = state.gateCycles > 0 ? `${litCount}/7 (G${state.gateCycles + 1})` : `${litCount}/7`;
+        let baseMult = 1;
+        if (litCount >= 6) baseMult = 5;
+        else if (litCount >= 4) baseMult = 3;
+        else if (litCount >= 2) baseMult = 2;
+        const mult = Math.min(5, Math.max(baseMult, state.gateCycles > 0 ? Math.min(5, 1 + state.gateCycles) : 1));
 
-        if (litCount === LANE_COUNT && !state.allGatesBonusAwarded) {
-          state.allGatesBonusAwarded = true;
+        if (litCount === LANE_COUNT && state.gateResetTimer <= 0) {
+          state.gateCycles++;
+          state.gateResetTimer = 2.2;
+          state.rainbowTimer = Math.max(state.rainbowTimer, 2.6);
+          state.hitStop = 0.04;
           state.multiplier = 5;
           state.score += 50000;
           if (state.score > highScore) {
@@ -1532,20 +1763,20 @@
             saveHighScore(highScore);
             ui.highScore.textContent = formatScore(highScore);
           }
-          sound.playPocketScore(15000);
-          triggerShake(9.0, 0.38);
-          setDmdMessage('🔥 7/7 GATE ACCESI! MEGA BONUS +50.000!! 🔥', 4.0);
-          spawnPopup(256, 250, '★ ALL 7 GATES! +50.000! ★', '#ffe600', 22);
+          sound.playPocketScore(15000, 256);
+          triggerShake(9.5, 0.4);
+          setDmdMessage(`🔥 GIRO ${state.gateCycles} COMPLETATO! +50.000!! 🔥`, 3.8);
+          spawnPopup(256, 250, `★ 7/7 GATES (×${state.gateCycles}) +50.000! ★`, '#ffe600', 21);
           spawnShockwave(256, 198, '#ffe600', 24, 290);
           for (let i = 0; i < LANE_COUNT; i++) {
             const gx = LEFT_WALL + (i + 0.5) * LANE_W;
             state.gateFlaps[i].flash = 1.0;
-            spawnSparks(gx, GATE_TOP_Y + 26, GATE_COLORS[i], 14, 1.35);
+            spawnSparks(gx, GATE_TOP_Y + 26, GATE_COLORS[i], 16, 1.4);
           }
           checkExtraBalls();
         } else if (mult > state.multiplier) {
           state.multiplier = mult;
-          setDmdMessage(`★ MOLTIPLICATORE ${mult}× ATTIVO! ★`, 2.6);
+          setDmdMessage(`★ MOLTIPLICATORE ${mult}× ATTIVO! ★`, 2.4);
           spawnShockwave(256, 200, '#00f5ff', 25, 180);
         } else {
           state.multiplier = mult;
@@ -1588,7 +1819,6 @@
           vx: 0,
           vy: 0,
           r: BALL_R,
-          inPlayfield: false, // becomes true after dropping through a top gate
           exitedShooter: false,
           trail: []
         };
@@ -1607,13 +1837,12 @@
         state.tiltHeat = 0;
         state.tilted = false;
 
-        state.gateFlaps.forEach(f => { f.passedThisBall = false; });
-
         ui.bounces.textContent = '0';
         ui.tilt.textContent = 'OK';
         ui.tilt.className = 'font-mono font-extrabold text-base text-emerald-300';
         updateBallRackUI();
-        setDmdMessage(`PALLINA ${state.ballIndex + 1}/5 — TIRA LA MOLLA!`, 4.0);
+        updateExtraBallUI();
+        setDmdMessage(`PALLINA ${state.ballIndex + 1}/${state.totalBalls} — TIRA LA MOLLA!`, 4.0);
         sound.playBallLoad();
       }
 
@@ -1625,7 +1854,10 @@
         state.nextExtraBallAt = 75000;
         state.ballIndex = 0;
         state.multiplier = 1;
-        state.allGatesBonusAwarded = false;
+        state.gateCycles = 0;
+        state.gateResetTimer = 0;
+        state.rainbowTimer = 0;
+        state.hitStop = 0;
         state.parkedBalls = [];
         state.particles = [];
         state.shockwaves = [];
@@ -1633,15 +1865,14 @@
         state.history = [];
         state.gateFlaps.forEach(f => {
           f.lit = false;
-          f.angle = 0;
-          f.angVel = 0;
           f.flash = 0;
-          f.passedThisBall = false;
+          f.cooldown = 0;
         });
         state.pocketFlash.fill(0);
         ui.modal.classList.remove('show');
         ui.highScore.textContent = formatScore(highScore);
         updateMultiplier();
+        updateExtraBallUI();
         renderHistoryUI();
         spawnCurrentBall();
       }
@@ -1691,14 +1922,13 @@
       }
 
       function finishCurrentBallInPocket(pocketIdx) {
-        const b = state.ball;
         const pocketVal = POCKET_VALUES[pocketIdx];
         const color = POCKET_COLORS[pocketIdx];
         const pocketCX = LEFT_WALL + (pocketIdx + 0.5) * LANE_W;
 
         state.pocketFlash[pocketIdx] = 1.0;
-        sound.playPocketScore(pocketVal);
-        sound.updateRolling(0, false);
+        sound.playPocketScore(pocketVal, pocketCX);
+        sound.updateRolling(0, false, pocketCX);
 
         // Award pocket value + bounce streak bonus!
         const comboBonus = state.bouncesThisBall >= 5 ? state.bouncesThisBall * 100 : 0;
@@ -1713,14 +1943,16 @@
         checkExtraBalls();
 
         const isJackpot = pocketVal >= 10000;
-        spawnSparks(pocketCX, BOTTOM_Y - 22, color, isJackpot ? 46 : 24, isJackpot ? 1.5 : 1.0);
-        spawnShockwave(pocketCX, BOTTOM_Y - 24, color, 16, isJackpot ? 150 : 88);
+        spawnSparks(pocketCX, BOTTOM_Y - 22, color, isJackpot ? 48 : 24, isJackpot ? 1.55 : 1.0);
+        spawnShockwave(pocketCX, BOTTOM_Y - 24, color, 16, isJackpot ? 160 : 88);
         spawnPopup(pocketCX, POCKET_TOP_Y - 12, `+${formatScore(pocketVal)}!`, color, isJackpot ? 24 : 18);
         if (comboBonus > 0) {
           spawnPopup(pocketCX, POCKET_TOP_Y - 38, `BONUS RIMBALZI +${formatScore(comboBonus)}`, '#00f5ff', 13);
         }
 
         if (isJackpot) {
+          state.rainbowTimer = Math.max(state.rainbowTimer, 2.2);
+          state.hitStop = 0.038;
           triggerShake(7.5, 0.3);
           setDmdMessage(pocketVal >= 15000 ? '🔥 MEGA JACKPOT 15.000!! 🔥' : '★ JACKPOT 10.000! ★', 2.6);
         } else {
@@ -1760,8 +1992,11 @@
         sound.playGameOver();
         setDmdMessage('PARTITA TERMINATA!', 6);
 
+        const prevBest = topScores.length ? topScores[0].score : 0;
+        recordTopScore(state.score, state.history.length || state.totalBalls);
+
         ui.finalScore.textContent = formatScore(state.score);
-        if (state.score > 0 && state.score >= highScore) {
+        if (state.score > 0 && state.score >= prevBest) {
           ui.newRecord.classList.remove('hidden');
         } else {
           ui.newRecord.classList.add('hidden');
@@ -1819,34 +2054,41 @@
           }
         }
 
-        // Animate gate flaps (spring return to closed position)
+        // Decay gate flash, rollover cooldown & repeatable 7-gate cycle reset timer
         state.gateFlaps.forEach(flap => {
-          const force = -190 * flap.angle - 13 * flap.angVel;
-          flap.angVel += force * dt;
-          flap.angle += flap.angVel * dt;
-          if (flap.angle > 0) {
-            flap.angle = 0;
-            if (flap.angVel > 1.2) {
-              flap.angVel = -flap.angVel * 0.25;
-            } else {
-              flap.angVel = 0;
-            }
-          }
           flap.flash = Math.max(0, flap.flash - dt * 2.4);
           if (flap.cooldown > 0) flap.cooldown = Math.max(0, flap.cooldown - dt);
         });
+        if (state.gateResetTimer > 0) {
+          state.gateResetTimer = Math.max(0, state.gateResetTimer - dt);
+          if (state.gateResetTimer === 0) {
+            state.gateFlaps.forEach(f => { f.lit = false; f.flash = 0.85; f.cooldown = 0.2; });
+            updateMultiplier();
+            setDmdMessage(`★ GIRO ${state.gateCycles + 1}: RIACCENDI I 7 GATE (+50K)! ★`, 2.6);
+          }
+        }
 
         // Shooter gate visual return
         state.shooterGateAngle += (0 - state.shooterGateAngle) * Math.min(1, dt * 14);
 
-        // Decay bumper/kicker/pocket flashes
+        // Decay bumper/kicker/pocket flashes & 45ms hit debounce cooldowns
         BUMPERS.forEach(b => {
           b.flash = Math.max(0, b.flash - dt * 3.8);
           b.scale += (1 - b.scale) * Math.min(1, dt * 16);
+          if (b.hitCd > 0) b.hitCd = Math.max(0, b.hitCd - dt);
         });
-        KICKER_WALLS.forEach(k => { k.flash = Math.max(0, k.flash - dt * 4.2); });
-        REBOUND_RAILS.forEach(r => { r.flash = Math.max(0, r.flash - dt * 4.2); });
-        TRIANGLES.forEach(t => { t.flash = Math.max(0, t.flash - dt * 4.2); });
+        KICKER_WALLS.forEach(k => {
+          k.flash = Math.max(0, k.flash - dt * 4.2);
+          if (k.hitCd > 0) k.hitCd = Math.max(0, k.hitCd - dt);
+        });
+        REBOUND_RAILS.forEach(r => {
+          r.flash = Math.max(0, r.flash - dt * 4.2);
+          if (r.hitCd > 0) r.hitCd = Math.max(0, r.hitCd - dt);
+        });
+        TRIANGLES.forEach(t => {
+          t.flash = Math.max(0, t.flash - dt * 4.2);
+          if (t.hitCd > 0) t.hitCd = Math.max(0, t.hitCd - dt);
+        });
         GUIDE_PINS.forEach(p => { p.flash = Math.max(0, p.flash - dt * 4.2); });
         for (let i = 0; i < LANE_COUNT; i++) {
           state.pocketFlash[i] = Math.max(0, state.pocketFlash[i] - dt * 1.4);
@@ -1868,7 +2110,7 @@
 
         const ball = state.ball;
         if (!ball || (state.phase !== 'shooting' && state.phase !== 'playing')) {
-          sound.updateRolling(0, false);
+          sound.updateRolling(0, false, 280);
           return;
         }
 
@@ -1896,13 +2138,13 @@
             const imp = Math.abs(ball.vx);
             ball.x = LEFT_WALL + ball.r;
             ball.vx = Math.abs(ball.vx) * 0.82;
-            if (imp > 85) sound.playWallHit(imp, false);
+            if (imp > 85) sound.playWallHit(imp, false, LEFT_WALL);
           }
           if (ball.x > RIGHT_OUTER - ball.r) {
             const imp = Math.abs(ball.vx);
             ball.x = RIGHT_OUTER - ball.r;
             ball.vx = -Math.abs(ball.vx) * 0.55;
-            if (imp > 85) sound.playWallHit(imp, false);
+            if (imp > 85) sound.playWallHit(imp, false, RIGHT_OUTER);
           }
 
           // Floor
@@ -1912,7 +2154,7 @@
             const floorRest = ball.x < PLAYFIELD_RIGHT ? 0.24 : 0.35;
             ball.vy = -Math.abs(ball.vy) * floorRest;
             ball.vx *= 0.86;
-            if (imp > 70) sound.playWallHit(imp, false);
+            if (imp > 70) sound.playWallHit(imp, false, ball.x);
           }
 
           // Plunger head floor ONLY when ball is falling back down inside shooter lane
@@ -1932,7 +2174,7 @@
               const p2 = ARCH_POINTS[i + 1];
               const res = collideBallWithSegment(ball, p1.x, p1.y, p2.x, p2.y, 2, 0.34, 0.004);
               if (res.hit && res.impactSpeed > 180) {
-                sound.playWallHit(res.impactSpeed * 0.7, false);
+                sound.playWallHit(res.impactSpeed * 0.7, false, ball.x);
               }
             }
           }
@@ -1940,7 +2182,7 @@
           // 3) Shooter Lane Inner Vertical Divider
           const divHit = collideBallWithSegment(ball, SHOOTER_DIVIDER_X, DIVIDER_TOP_Y, SHOOTER_DIVIDER_X, BOTTOM_Y, 4, 0.80);
           if (divHit.hit && divHit.impactSpeed > 90) {
-            sound.playWallHit(divHit.impactSpeed, false);
+            sound.playWallHit(divHit.impactSpeed, false, SHOOTER_DIVIDER_X);
           }
 
           // 4) Top-Right One-Way Shooter Exit Gate
@@ -1949,13 +2191,11 @@
               ball.exitedShooter = true;
               state.shooterGateClosed = true;
               state.phase = 'playing';
-              sound.playGateSnap(0.8);
+              sound.playGateSnap(0.8, SHOOTER_DIVIDER_X);
             } else if (ball.x < SHOOTER_DIVIDER_X + 12 && ball.y < DIVIDER_TOP_Y) {
-              // Visually swing gate open as ball passes through
               state.shooterGateAngle = -0.85;
             }
           } else {
-            // Closed one-way gate blocks re-entry into shooter lane
             const sgHit = collideBallWithSegment(
               ball,
               SHOOTER_DIVIDER_X,
@@ -1966,16 +2206,16 @@
               0.65
             );
             if (sgHit.hit && sgHit.impactSpeed > 80) {
-              sound.playGateSnap(0.9);
+              sound.playGateSnap(0.9, SHOOTER_DIVIDER_X);
             }
           }
 
-          // 5) Top 7 Open Bidirectional Scoring Gates (no one-way block!)
+          // 5) Top 7 Open Bidirectional Scoring Gates
           for (let k = 1; k < LANE_COUNT; k++) {
             const dx = LEFT_WALL + k * LANE_W;
             const hit = collideBallWithSegment(ball, dx, GATE_TOP_Y, dx, GATE_BOTTOM_Y, 3.5, 0.72);
             if (hit.hit && hit.impactSpeed > 85) {
-              sound.playWallHit(hit.impactSpeed, false);
+              sound.playWallHit(hit.impactSpeed, false, dx);
             }
           }
 
@@ -1983,49 +2223,50 @@
           if (ball.x > LEFT_WALL && ball.x < PLAYFIELD_RIGHT && ball.y >= GATE_TOP_Y + 6 && ball.y <= GATE_BOTTOM_Y - 4) {
             const laneIdx = Math.max(0, Math.min(LANE_COUNT - 1, Math.floor((ball.x - LEFT_WALL) / LANE_W)));
             const flap = state.gateFlaps[laneIdx];
-            if (!flap.cooldown || flap.cooldown <= 0) {
+            if ((!flap.cooldown || flap.cooldown <= 0) && state.gateResetTimer <= 0) {
               flap.cooldown = 0.42;
               flap.lit = true;
               flap.flash = 1.0;
               const gPts = GATE_VALUES[laneIdx];
+              const gx = LEFT_WALL + (laneIdx + 0.5) * LANE_W;
               state.gatePointsThisBall += gPts;
               updateMultiplier();
-              addPoints(gPts, LEFT_WALL + (laneIdx + 0.5) * LANE_W, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], false);
-              sound.playGatePass(gPts);
+              addPoints(gPts, gx, GATE_TOP_Y + 22, GATE_COLORS[laneIdx], false);
+              sound.playGatePass(gPts, gx);
               spawnSparks(ball.x, ball.y, GATE_COLORS[laneIdx], 16, 0.95);
-              if (state.gateFlaps.filter(g => g.lit).length < LANE_COUNT) {
+              if (state.gateResetTimer <= 0) {
                 setDmdMessage(`GATE +${gPts} PT!`, 1.2);
               }
             }
           }
 
-          // 6) Pop Bumpers (6 circular neon bumpers)
+          // 6) Pop Bumpers (6 circular neon bumpers, 45ms debounce)
           for (let i = 0; i < BUMPERS.length; i++) {
             const bm = BUMPERS[i];
             const res = collideBallWithCircle(ball, bm.x, bm.y, bm.r, 0.98);
             if (res.hit) {
-              if (!state.tilted) {
-                // Active solenoid pop kick outward!
+              if (!state.tilted && bm.hitCd <= 0) {
+                bm.hitCd = 0.045;
                 const kickV = bm.kick * (state.overdrive ? 1.08 : 1.0);
                 ball.vx = res.nx * kickV + (Math.random() - 0.5) * 45;
                 ball.vy = res.ny * kickV + (Math.random() - 0.5) * 45;
                 bm.flash = 1.0;
                 bm.scale = 1.24;
+                if (bm.mega) state.hitStop = Math.max(state.hitStop, 0.022);
                 addPoints(bm.pts, bm.x, bm.y - bm.r - 6, bm.color, true);
-                sound.playPopBumper(state.comboCount, bm.mega);
+                sound.playPopBumper(state.comboCount, bm.mega, bm.x);
                 spawnSparks(ball.x, ball.y, bm.color, bm.mega ? 22 : 14, bm.mega ? 1.2 : 0.95);
                 spawnShockwave(bm.x, bm.y, bm.color, bm.r, bm.r + (bm.mega ? 52 : 38));
                 triggerShake(bm.mega ? 4.4 : 2.6, 0.11);
-              } else {
-                sound.playWallHit(res.impactSpeed, true);
+              } else if (state.tilted) {
+                sound.playWallHit(res.impactSpeed, true, bm.x);
               }
             }
           }
 
-          // 7) Side Slingshot Kicker Walls ("BUMP!")
+          // 7) Side Slingshot Kicker Walls ("BUMP!", 45ms debounce)
           for (let i = 0; i < KICKER_WALLS.length; i++) {
             const kw = KICKER_WALLS[i];
-            // Collide with all 3 edges of solid triangle pocket
             const p = kw.poly;
             const edges = [
               [p[0], p[1], true],  // active kicker face
@@ -2035,45 +2276,47 @@
             for (const [a, b, isActive] of edges) {
               const res = collideBallWithSegment(ball, a.x, a.y, b.x, b.y, 3, isActive ? 1.02 : 0.85);
               if (res.hit) {
-                if (isActive && !state.tilted) {
+                if (isActive && !state.tilted && kw.hitCd <= 0) {
+                  kw.hitCd = 0.045;
                   ball.vx = kw.kickBias.x * kw.kickSpeed + (Math.random() - 0.5) * 45;
                   ball.vy = kw.kickBias.y * kw.kickSpeed + (Math.random() - 0.5) * 35;
                   kw.flash = 1.0;
                   addPoints(kw.pts, res.cx + res.nx * 24, res.cy + res.ny * 16, kw.color, true);
-                  sound.playSlingshot(state.comboCount);
+                  sound.playSlingshot(state.comboCount, res.cx);
                   spawnSparks(res.cx, res.cy, kw.color, 22, 1.25);
                   spawnShockwave(res.cx, res.cy, kw.color, 12, 66);
                   triggerShake(4.2, 0.13);
-                } else if (res.impactSpeed > 60) {
-                  sound.playWallHit(res.impactSpeed, true);
+                } else if (!isActive && res.impactSpeed > 60) {
+                  sound.playWallHit(res.impactSpeed, true, res.cx);
                 }
               }
             }
           }
 
-          // 8) Lower Rebound Rails (high-energy planar bounce from any angle)
+          // 8) Lower Rebound Rails (high-energy planar bounce from any angle, 45ms debounce)
           for (let i = 0; i < REBOUND_RAILS.length; i++) {
             const rail = REBOUND_RAILS[i];
             const res = collideBallWithSegment(ball, rail.x1, rail.y1, rail.x2, rail.y2, rail.r, 0.96);
             if (res.hit) {
-              if (!state.tilted && res.impactSpeed > 25) {
+              if (!state.tilted && res.impactSpeed > 25 && rail.hitCd <= 0) {
+                rail.hitCd = 0.045;
                 const spdOut = Math.max(rail.kick, Math.hypot(ball.vx, ball.vy) * 1.15);
                 ball.vx = res.nx * spdOut * 0.82 + ball.vx * 0.35 + (Math.random() - 0.5) * 30;
                 ball.vy = res.ny * spdOut - (res.ny < 0 ? 55 : 0);
                 rail.flash = 1.0;
                 addPoints(rail.pts, res.cx, res.cy - 14, rail.color, true);
-                sound.playSlingshot(Math.max(1, state.comboCount - 1));
+                sound.playSlingshot(Math.max(1, state.comboCount - 1), res.cx);
                 spawnSparks(res.cx, res.cy, rail.color, 16, 1.05);
                 spawnShockwave(res.cx, res.cy, rail.color, 8, 42);
                 triggerShake(2.8, 0.09);
-              } else if (res.impactSpeed > 65) {
+              } else if (state.tilted && res.impactSpeed > 65) {
                 rail.flash = 0.6;
-                sound.playWallHit(res.impactSpeed, true);
+                sound.playWallHit(res.impactSpeed, true, res.cx);
               }
             }
           }
 
-          // 9) Triangular Slingshots (Δ)
+          // 9) Triangular Slingshots (Δ, 45ms debounce)
           for (let i = 0; i < TRIANGLES.length; i++) {
             const tri = TRIANGLES[i];
             const v = tri.verts;
@@ -2081,17 +2324,18 @@
             for (const [a, b] of edges) {
               const res = collideBallWithSegment(ball, a.x, a.y, b.x, b.y, 3, 0.96);
               if (res.hit) {
-                if (!state.tilted && res.impactSpeed > 30) {
+                if (!state.tilted && res.impactSpeed > 30 && tri.hitCd <= 0) {
+                  tri.hitCd = 0.045;
                   ball.vx = res.nx * tri.kick + (Math.random() - 0.5) * 45;
                   ball.vy = res.ny * tri.kick - 65;
                   tri.flash = 1.0;
                   addPoints(tri.pts, res.cx, res.cy - 12, tri.color, true);
-                  sound.playPopBumper(state.comboCount, false);
+                  sound.playPopBumper(state.comboCount, false, res.cx);
                   spawnSparks(res.cx, res.cy, tri.color, 18, 1.1);
                   spawnShockwave(res.cx, res.cy, tri.color, 10, 52);
                   triggerShake(3.0, 0.1);
-                } else if (res.impactSpeed > 60) {
-                  sound.playWallHit(res.impactSpeed, true);
+                } else if (state.tilted && res.impactSpeed > 60) {
+                  sound.playWallHit(res.impactSpeed, true, res.cx);
                 }
               }
             }
@@ -2103,7 +2347,7 @@
             const res = collideBallWithCircle(ball, gp.x, gp.y, gp.r, 0.85);
             if (res.hit) {
               gp.flash = 1.0;
-              if (res.impactSpeed > 55) sound.playWallHit(res.impactSpeed, true);
+              if (res.impactSpeed > 55) sound.playWallHit(res.impactSpeed, true, gp.x);
             }
           }
 
@@ -2113,7 +2357,7 @@
               const px = LEFT_WALL + k * LANE_W;
               const hit = collideBallWithSegment(ball, px, POCKET_TOP_Y, px, BOTTOM_Y, 4, 0.42, 0.04);
               if (hit.hit && hit.impactSpeed > 75) {
-                sound.playWallHit(hit.impactSpeed, false);
+                sound.playWallHit(hit.impactSpeed, false, px);
               }
             }
           }
@@ -2125,7 +2369,7 @@
           if (ball.trail.length > 16) ball.trail.shift();
 
           const currentSpeed = Math.hypot(ball.vx, ball.vy);
-          sound.updateRolling(currentSpeed, state.phase === 'playing' || state.phase === 'shooting');
+          sound.updateRolling(currentSpeed, state.phase === 'playing' || state.phase === 'shooting', ball.x);
 
           // Detect pocket entry & settlement
           if (ball.x < PLAYFIELD_RIGHT && ball.y > POCKET_TOP_Y + 26) {
@@ -2177,10 +2421,13 @@
         ui.powerPct.textContent = `${pct}%`;
         ui.powerFill.style.width = `${pct}%`;
 
-        // Shake decay
+        // Shake & rainbow LED timer decay
         if (state.shakeTime > 0) {
           state.shakeTime = Math.max(0, state.shakeTime - dt);
           if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.rainbowTimer > 0) {
+          state.rainbowTimer = Math.max(0, state.rainbowTimer - dt);
         }
 
         // Particles
@@ -2245,10 +2492,23 @@
           ctx.fillRect(LEFT_WALL, 20, PF_WIDTH, BOTTOM_Y - 20);
         }
 
+        // Dynamic radial neon light cast onto playfield by moving chrome ball
+        if (state.ball) {
+          const lightCol = state.overdrive ? '255, 43, 214' : '0, 245, 255';
+          const bl = ctx.createRadialGradient(state.ball.x, state.ball.y, 4, state.ball.x, state.ball.y, 92);
+          bl.addColorStop(0, `rgba(${lightCol}, 0.24)`);
+          bl.addColorStop(0.55, `rgba(${lightCol}, 0.07)`);
+          bl.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = bl;
+          ctx.beginPath();
+          ctx.arc(state.ball.x, state.ball.y, 92, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         // 2) Bottom 7 Scoring Pockets
         drawBottomPockets();
 
-        // 3) Top 7 Scoring Lanes & Animated One-Way Flaps
+        // 3) Top 7 Open Bidirectional Scoring Gates
         drawTopGates();
 
         // 4) Side Slingshot Kicker Walls ("BUMP!")
@@ -2264,6 +2524,9 @@
 
         // 7) Cabinet Neon Walls, Arch Rail, Shooter Divider & One-Way Shooter Gate
         drawCabinetWalls();
+
+        // 7b) Animated Perimeter Marquee LED Bulbs
+        drawPerimeterLEDs();
 
         // 8) Spring Plunger Mechanism & Integrated Power Meter
         drawPlunger();
@@ -2287,6 +2550,49 @@
         // 13) Subtle Pinball Glass Specular Reflection
         drawGlassReflection();
 
+        ctx.restore();
+      }
+
+      function drawPerimeterLEDs() {
+        const count = PERIMETER_LEDS.length;
+        const isRainbow = state.rainbowTimer > 0;
+        const speed = isRainbow ? 18 : (state.overdrive ? 14 : (state.phase === 'playing' ? 8.5 : 4.2));
+        ctx.save();
+        for (let i = 0; i < count; i++) {
+          const led = PERIMETER_LEDS[i];
+          const phase = state.time * speed - i * 0.45;
+          let color;
+          let brightness;
+
+          if (isRainbow) {
+            const hue = ((i * 18) - state.time * 320) % 360;
+            color = `hsl(${hue < 0 ? hue + 360 : hue}, 100%, 62%)`;
+            brightness = 0.72 + 0.28 * Math.sin(phase * 1.4);
+          } else if (state.overdrive) {
+            const hot = Math.sin(phase) > 0;
+            color = hot ? '#ff2bd6' : '#ffe600';
+            brightness = 0.55 + 0.45 * Math.abs(Math.sin(phase));
+          } else {
+            const wave = 0.5 + 0.5 * Math.sin(phase);
+            color = (i % 2 === 0) ? '#00f5ff' : '#ff4dff';
+            brightness = 0.28 + 0.72 * Math.pow(wave, 2.2);
+          }
+
+          ctx.globalAlpha = brightness;
+          ctx.fillStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = brightness > 0.7 ? 10 : 4;
+          ctx.beginPath();
+          ctx.arc(led.x, led.y, brightness > 0.75 ? 3.5 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (brightness > 0.8) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(led.x, led.y, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
       }
 
@@ -3015,7 +3321,11 @@
         lastTime = now;
         const dt = Math.min(0.033, Math.max(0.001, rawDt));
 
-        stepPhysics(dt);
+        if (state.hitStop > 0) {
+          state.hitStop = Math.max(0, state.hitStop - dt);
+        } else {
+          stepPhysics(dt);
+        }
         updateFX(dt);
         draw();
 
@@ -3027,6 +3337,8 @@
       window.addEventListener('resize', setupHighDPI);
       buildStaticBackground();
       ui.highScore.textContent = formatScore(highScore);
+      renderTopScoresUI();
+      updateExtraBallUI();
       spawnCurrentBall();
       requestAnimationFrame(loop);
     })();
