@@ -516,11 +516,11 @@
           </div>
         </div>
 
-        <!-- Next Extra Ball Progress Bar (every 75K) -->
+        <!-- Next Extra Ball Progress Bar (every 100K) -->
         <div class="mt-2 pt-1">
           <div class="flex items-center justify-between text-[10px] uppercase tracking-wider mb-1">
             <span class="text-emerald-300 font-bold">⚡ Prossima Extra Ball</span>
-            <span id="extraBallText" class="font-mono text-slate-300">0 / 75.000</span>
+            <span id="extraBallText" class="font-mono text-slate-300">0 / 100.000</span>
           </div>
           <div class="extra-track">
             <div id="extraBallFill" class="extra-fill"></div>
@@ -608,7 +608,7 @@
         <div class="font-bold text-cyan-300 uppercase tracking-wider text-[11px] mb-1">Regole & Comandi</div>
         <div>• <strong class="text-white">Trascina la molla</strong> o tieni premuto <strong class="text-white">SPAZIO / ↓</strong> (tacca gialla = <strong class="text-amber-300">300</strong>).</div>
         <div>• I <strong class="text-fuchsia-300">7 Gate in alto</strong> sono aperti in entrambi i sensi: accendili tutti e 7 per <strong class="text-amber-300">+50.000</strong> (ripetibile a cicli!).</div>
-        <div>• Ogni <strong class="text-emerald-300">75.000 punti</strong> vinci <strong class="text-emerald-300">+1 Extra Ball</strong>. Usa <strong class="text-amber-300">← / →</strong> per lo scossone (<span class="text-rose-400 font-bold">TILT</span>).</div>
+        <div>• Ogni <strong class="text-emerald-300">100.000 punti</strong> vinci <strong class="text-emerald-300">+1 Extra Ball</strong>. Usa <strong class="text-amber-300">← / →</strong> per lo scossone (<span class="text-rose-400 font-bold">TILT</span>).</div>
       </div>
     </div>
   </div>
@@ -1367,7 +1367,7 @@
         score: 0,
         displayScore: 0,
         totalBalls: 5,
-        nextExtraBallAt: 75000,
+        nextExtraBallAt: 100000,
         ballIndex: 0, // 0..totalBalls-1
         multiplier: 1,
         gateCycles: 0,
@@ -1689,8 +1689,8 @@
       }
 
       function updateExtraBallUI() {
-        const prevMilestone = state.nextExtraBallAt - 75000;
-        const progress = Math.max(0, Math.min(1, (state.score - prevMilestone) / 75000));
+        const prevMilestone = state.nextExtraBallAt - 100000;
+        const progress = Math.max(0, Math.min(1, (state.score - prevMilestone) / 100000));
         ui.extraBallText.textContent = `${formatScore(state.score)} / ${formatScore(state.nextExtraBallAt)}`;
         ui.extraBallFill.style.width = `${Math.round(progress * 100)}%`;
       }
@@ -1730,7 +1730,7 @@
         while (state.score >= state.nextExtraBallAt) {
           state.totalBalls++;
           const milestone = state.nextExtraBallAt;
-          state.nextExtraBallAt += 75000;
+          state.nextExtraBallAt += 100000;
           updateBallRackUI();
           sound.playPocketScore(10000, 256);
           triggerShake(6.5, 0.25);
@@ -1851,7 +1851,7 @@
         state.score = 0;
         state.displayScore = 0;
         state.totalBalls = 5;
-        state.nextExtraBallAt = 75000;
+        state.nextExtraBallAt = 100000;
         state.ballIndex = 0;
         state.multiplier = 1;
         state.gateCycles = 0;
